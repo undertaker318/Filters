@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAQ — Filters YSWS</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body class="grid-hidden">
+    <sdiv id="global-shader" class="global-bg shared-shader"></sdiv>
+
+    <header role="banner">
+      <sdiv class="sky-bg" data-static="true">
+        <div class="container header-bar">
+          <div class="header-left">
+            <a href="index.html" class="logo-link" aria-label="Filters">
+              <img src="favicon.svg" alt="Filters logo" class="logo-img">
+            </a>
+            <a href="https://hackclub.com/" target="_blank" rel="noopener" class="logo-link" aria-label="Hack Club">
+              <img src="https://assets.hackclub.com/flag-orpheus-top.svg" alt="Hack Club logo" class="logo-img hackclub-logo">
+            </a>
+            <a href="index.html" class="brand" aria-label="Filters Home">Filters</a>
+          </div>
+          <nav aria-label="Primary">
+            <ul class="nav-list">
+              <li><a href="index.html">Home</a></li>
+              <li><a href="filters.html">Filters</a></li>
+              <li><a href="faq.html" aria-current="page">FAQ</a></li>
+              <li><a href="https://forms.fillout.com/t/6XCLcPRxjPus" target="_blank" rel="noopener">Apply</a></li>
+            </ul>
+          </nav>
+        </div>
+      </sdiv>
+    </header>
+
+    <main role="main">
+      <sdiv class="nebula-bg" data-static="true">
+        <div class="container content-shell">
+          <section class="ysws" aria-labelledby="faq-title">
+            <h2 id="faq-title">FAQ</h2>
+            <div class="ysws-grid">
+              <div class="ysws-card">
+                <h3>What is Filters?</h3>
+                <p>Filters is a YSWS program: spend ~15 focused hours making an art/filter project; ship a demo and short writeup. We’ll ship you a drawing tablet or a grant for drawing tablet.</p>
+              </div>
+              <div class="ysws-card">
+                <h3>What counts as a good project?</h3>
+                <p>Original, scoped work you can ship in ~15 hours—like an image filter plus a composed piece. Avoid trivial clones or low‑effort auto‑generated content.</p>
+              </div>
+              <div class="ysws-card">
+                <h3>Do I need to use Hackatime</h3>
+                <p>Absolutely! You need 15 hours from one project!</p>
+              </div>
+              <div class="ysws-card">
+                <h3>How do I apply?</h3>
+                <p>RSVP & we will provide more information soon!</p>
+              </div>
+              <div class="ysws-card">
+                <h3>When will I hear back?</h3>
+                <p>Reviews are rolling (typically within a week). </p>
+              </div>
+              <div class="ysws-card">
+                <h3>What about IP?</h3>
+                <p>You keep all IP. If you use third‑party assets or code, explain your contributions and ensure you have the right to use them.</p>
+              </div>
+              <div class="ysws-card">
+                <h3>What do I submit?</h3>
+                <p>A Github link for your project & a playable link!</p>
+              </div>
+               <div class="ysws-card">
+                <h3>How do I get my prize?</h3>
+                <p>Either we will ship you a tablet or we will use HCB(Hack Club Bank) to provide you with a grant!</p>
+                <a class="hcb-link" href="https://hackclub.com/fiscal-sponsorship/first/">Learn more about HCB!</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </sdiv>
+
+      <sdiv class="twilight-bg" data-static="true">
+        <div class="container footer-glow">
+          <p style="margin:0;">&copy; <span id="year"></span> Filters!</p>
+        </div>
+      </sdiv>
+    </main>
+
+    <script>
+      document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
+    <script src="js/sdiv.js" defer type="module"></script>
+    <script src="js/bg-shaders.js" defer></script>
+  <script src="js/script.js" defer></script>
+    
+    <!-- Background playback dock (fixed overlay, bottom-right) -->
+    <div class="playback-dock" role="group" aria-label="Background controls">
+      <button id="bg-settings" class="settings-toggle" type="button" aria-label="Performance settings" title="Performance settings">⚙</button>
+      <button id="bg-playback" class="playback-toggle" type="button" aria-pressed="false" aria-label="Pause background" title="Pause (Space)">⏸</button>
+    </div>
+  </body>
+</html>

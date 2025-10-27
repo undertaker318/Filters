@@ -1,0 +1,863 @@
+:root{
+	--grid-cols: 12; /* default columns */
+	--grid-rows: 12; /* default rows for horizontal guides */
+	--grid-line-color: #000; /* pure black lines */
+	--grid-gutter: 16px;
+	--container-max: 1200px;
+	--brand-color: #0d6efd;
+	--bg: #ffffff;
+	--text-color: #222;
+	--dot-size: 4px; /* slightly bolder dots */
+	--dot-gap: 12px; /* vertical spacing between dots */
+	--sep-color: #000; /* separators between elements */
+	--sep-width: 2px;
+	--sep-style: dotted;
+	--scroll-hover-width: 0vw; /* width reserved for scrollbar hover interactions */
+	/* Custom scrollbar tokens */
+	--scrollbar-size: clamp(8px, 0.9vw, 12px);
+	--scrollbar-thumb: rgba(0,0,0,0.45);
+	--scrollbar-thumb-hover: rgba(0,0,0,0.6);
+	--scrollbar-track: rgba(0,0,0,0.08);
+}
+
+sdiv,
+shader-div{
+	display:block;
+	position:relative;
+	overflow:hidden;
+}
+.sdiv-canvas{border-radius:inherit}
+
+.sdiv-canvas{
+	position:absolute;
+	inset:0;
+	width:100%;
+	height:100%;
+	display:block;
+	object-fit:cover;
+	z-index:0;
+	pointer-events:none;
+}
+
+.sdiv-overlay{
+	position:relative;
+	z-index:1;
+}
+sdiv.shader-demo .sdiv-overlay,
+shader-div.shader-demo .sdiv-overlay{
+	height:100%;
+	display:flex;
+	align-items:center;
+	justify-content:center;
+	padding:1.5rem;
+}
+
+/* Page layout */
+*{box-sizing: border-box}
+html,body{min-height:100%;}
+body{
+	margin:0;
+	font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+	color:#f0f0f0; /* improve contrast over dark shader */
+	background:var(--bg);
+	display:grid;
+	/* Banner row scales with content while preserving viewport-friendly minimums */
+	grid-template-rows: auto 1fr;
+	min-height:100vh;
+	position:relative;
+	/* Avoid layout shift when revealing custom scrollbar */
+	scrollbar-gutter: stable both-edges;
+}
+/* Custom cursor disabled: fall back to system cursor */
+body.cursor-box-active{ cursor: auto; }
+
+/* Visual cursor box overlay */
+#cursor-box{
+	position: fixed;
+	top: 0; left: 0;
+	width: 16px; height: 16px;
+	border: 2px solid #FFD400;
+	box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+	border-radius: 6px;
+	transform: translate(-50%, -50%) scale(0.9); /* slightly smaller by default */
+	pointer-events: none;
+	z-index: 2000;
+	will-change: transform, width, height, top, left, opacity;
+	transition: width .14s ease, height .14s ease, border-radius .14s ease,
+							top .08s ease, left .08s ease, opacity .1s ease, transform .12s cubic-bezier(.2,.75,.25,1);
+	opacity: 0; /* fade in when enabled */
+}
+#cursor-box.active{ opacity: 1; }
+#cursor-box.active.snapped{ transform: translate(-50%, -50%) scale(1); }
+#cursor-box.snapped{ border-radius: 8px; }
+@media (prefers-reduced-motion: reduce){
+	#cursor-box{ transition: none; }
+}
+
+/* Corner handles for the selector box */
+#cursor-box .corner{ position:absolute; width:6px; height:6px; background:#FFD400; box-shadow: 0 0 0 1px rgba(0,0,0,0.3); opacity:0; transform:scale(0.85); transition: opacity .12s ease, transform .12s ease; }
+#cursor-box.active .corner{ opacity:1; transform:scale(1); transition-delay:40ms; }
+#cursor-box .corner.tl{ top:-3px; left:-3px; }
+#cursor-box .corner.tr{ top:-3px; right:-3px; }
+#cursor-box .corner.bl{ bottom:-3px; left:-3px; }
+#cursor-box .corner.br{ bottom:-3px; right:-3px; }
+
+/* No special pointer overrides needed when using the system cursor */
+
+/* 3D hover effect for selected info cards */
+.ysws-card{ transition: transform .18s ease, box-shadow .18s ease; }
+.ysws-card.selected-snap:hover{
+	transform: translateY(-2px) scale(1.02) perspective(800px) rotateX(1deg);
+	box-shadow: 0 14px 28px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,212,0,0.45) inset;
+}
+/* Custom scrollbar: hidden by default; revealed when .reveal-scrollbar is present */
+/* Apply to both html and body for cross-browser consistency */
+/* WebKit-based (Chrome/Edge/Safari) */
+html::-webkit-scrollbar, body::-webkit-scrollbar{ width:0; height:0; }
+html.reveal-scrollbar::-webkit-scrollbar, body.reveal-scrollbar::-webkit-scrollbar{ width:var(--scrollbar-size); height:var(--scrollbar-size); }
+html::-webkit-scrollbar-track, body::-webkit-scrollbar-track{ background:transparent; }
+html.reveal-scrollbar::-webkit-scrollbar-track, body.reveal-scrollbar::-webkit-scrollbar-track{ background:var(--scrollbar-track); }
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb{ background:transparent; border-radius:999px; }
+html.reveal-scrollbar::-webkit-scrollbar-thumb, body.reveal-scrollbar::-webkit-scrollbar-thumb{ background:var(--scrollbar-thumb); border-radius:999px; }
+html.reveal-scrollbar::-webkit-scrollbar-thumb:hover, body.reveal-scrollbar::-webkit-scrollbar-thumb:hover{ background:var(--scrollbar-thumb-hover); }
+
+/* Firefox */
+html, body{ scrollbar-width: none; }
+html.reveal-scrollbar, body.reveal-scrollbar{ scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }
+
+/* Responsive container */
+.container{
+	width:calc(100% - 2rem);
+	max-width:var(--container-max);
+	margin:0 auto;
+	padding:1rem 0;
+}
+/* No extra vertical padding on the first content container in main to avoid gaps */
+main[role="main"] .container.content-shell{ padding-top: 0; padding-bottom: 0; }
+
+header[role="banner"]{
+	min-height:7.5vh;
+	border-bottom:1px solid rgba(255,255,255,0.06);
+	background:transparent;
+	display:flex;
+	align-items:stretch; /* ensure child sdiv fills header height */
+	padding:0;
+	position:sticky;
+	top:0;
+	z-index:100;
+}
+/* Make the shader div fill the header area */
+header[role="banner"] > sdiv.sky-bg,
+header[role="banner"] > shader-div.sky-bg{
+	height:100%;
+	width:100%;
+}
+header[role="banner"] .container{
+	padding:0;
+}
+.header-bar{
+	display:grid;
+	grid-template-columns: 1fr auto 1fr; /* left logos | centered nav | empty flex space */
+	align-items:center;
+	gap:1rem;
+	width:100%;
+}
+.container.header-bar{ width:100%; }
+.header-left{ display:flex; align-items:center; gap:.75rem; }
+.header-bar nav{ grid-column: 2; justify-self: center; }
+.header-left{ grid-column: 1; }
+.logo-link{ display:inline-flex; align-items:center; justify-content:center; }
+.logo-img{ height:36px; width:auto; display:block; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.3)); }
+@media (min-width: 768px){ .logo-img{ height:42px; } }
+/* Hack Club flag top spacing set to zero */
+.hackclub-logo{ margin-top:0; }
+@media (min-width: 768px){ .hackclub-logo{ margin-top:0; } }
+.header-bar > .sdiv-overlay{
+	display:flex;
+	align-items:center;
+	justify-content:space-between;
+	gap:1rem;
+	width:100%;
+	min-height:100%;
+	padding-inline:clamp(1rem, 3vw, 1.5rem);
+	background: transparent;
+}
+.header-info{
+	display:flex;
+	flex-direction:row; /* subtitle to the right of title */
+	align-items:baseline;
+	gap:.75rem;
+}
+.header-info > .sdiv-overlay{
+	display:flex;
+	flex-direction:row; /* inline in overlay as well */
+	align-items:baseline;
+	gap:.75rem;
+}
+.header-title{
+	margin:0;
+	font-family: 'Orbitron', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+	font-size:1.6rem;
+	letter-spacing:0.4px;
+}
+.header-subtitle{
+	margin:0;
+	font-size:0.95rem;
+	opacity:0.75;
+	white-space:nowrap;
+}
+.grid-toggle{
+	appearance:none;
+	border:1px solid rgba(0,0,0,0.1);
+	background:var(--brand-color);
+	color:#fff;
+	padding:0.5rem 0.9rem;
+	border-radius:6px;
+	font-size:0.9rem;
+	cursor:pointer;
+	transition:background 0.2s ease, transform 0.2s ease;
+}
+.grid-toggle:hover{background:#0b5ed7}
+.grid-toggle:active{transform:scale(0.97)}
+.grid-toggle[aria-pressed="false"]{
+	background:#6c757d;
+}
+.grid-toggle[aria-pressed="false"]:hover{background:#5c636a}
+.brand{font-weight:700;text-decoration:none;color:var(--brand-color);font-size:1.125rem}
+.nav-list{list-style:none;margin:0;padding:0;display:flex;gap:1rem}
+.nav-list a{text-decoration:none;color:inherit}
+/* Underline nav item on hover/focus for clarity */
+.nav-list a:hover,
+.nav-list a:focus-visible{
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
+}
+
+.hero{
+	display:flex;
+	align-items:center;
+	justify-content:center;
+	padding:3rem 0;
+	text-align:center;
+}
+.hero .lead{color:rgba(0,0,0,0.7);margin-top:.5rem}
+.btn{display:inline-block;margin-top:1rem;padding:.6rem 1rem;background:var(--brand-color);color:#fff;border-radius:6px;text-decoration:none;border:none;cursor:pointer;transition:background .2s ease,transform .2s ease}
+.btn:hover{background:#0b5ed7}
+.btn:active{transform:scale(.97)}
+.btn-secondary{display:inline-block;margin-top:1rem;padding:.6rem 1rem;background:#6c757d;color:#fff;border-radius:6px;text-decoration:none;border:1px solid rgba(0,0,0,0.1);cursor:pointer;transition:background .2s ease,transform .2s ease}
+.btn-secondary:hover{background:#5c636a}
+.btn-secondary:active{transform:scale(.97)}
+
+/* Minimal icon button: transparent background, no border */
+.icon-btn{appearance:none;background:transparent;border:none;color:inherit;padding:.25rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
+.icon-btn:focus-visible{outline:2px solid rgba(255,255,255,0.5);outline-offset:2px}
+.icon-btn:hover{filter:brightness(1.1)}
+.shader-overlay-content{
+	position:relative;
+}
+.shader-overlay-content > .sdiv-overlay{
+	position:relative;
+	padding:1.5rem;
+	max-width:min(100%, 360px);
+	background:rgba(0,0,0,0.45);
+	border-radius:0.75rem;
+	color:#fff;
+	box-shadow:0 12px 24px rgba(0,0,0,0.2);
+	display:flex;
+	flex-direction:column;
+	gap:1rem;
+}
+.shader-overlay-content h3{margin-top:0;margin-bottom:.5rem}
+.shader-overlay-content p{margin:0 0 1rem}
+.shader-overlay-content .btn{margin-top:0}
+
+/* YSWS section */
+.ysws{ padding:1.25rem 0 1.5rem; }
+.ysws h2{ margin-bottom:.75rem }
+.ysws-grid{ display:grid; gap:1rem; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); }
+.ysws-card{ background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); padding:1rem; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.ysws-card.bad{ border-color: rgba(220,53,69,0.45); }
+.ysws-card h3{ margin-top:0; margin-bottom:.5rem }
+.ysws-card ul{ margin:0; padding-left:1.1rem }
+.ysws-cta{ display:flex; flex-direction:column; gap:.5rem; margin-top:1rem }
+.ysws-cta .ysws-note{ opacity:0.8; font-size:.9rem }
+
+/* Effects lab */
+.fx-lab{ margin-top:1.25rem; display:flex; flex-direction:column; gap:.75rem }
+.fx-lab h2{ margin-bottom:.25rem }
+.fx-sub{ opacity:.9; margin:0 0 .25rem; max-width:65ch }
+.fx-controls{ display:flex; flex-direction:column; gap:.5rem }
+.fx-row{ display:flex; flex-wrap:wrap; gap:.5rem; align-items:center }
+.fx-row label{ font-size:.9rem; opacity:.9 }
+.fx-row input[type="range"]{ accent-color: var(--brand-color); }
+
+/* Minimal slider without a visible knob */
+input[type="range"].range{
+	-webkit-appearance: auto; appearance: auto;
+	inline-size: clamp(200px, 30vw, 360px);
+	accent-color: var(--brand-color);
+	background: none;
+	cursor: pointer;
+}
+/* Use native track and thumb for performance */
+
+/* Minimal value text next to range inputs */
+.range-val{ margin-left:.25rem; opacity:.85; background:transparent; border:0; box-shadow:none; color:#fff }
+.fx-upload{ position:relative; cursor:pointer }
+.fx-label{ font-weight:600; opacity:.95 }
+
+/* Modernized select styling for Filters page */
+.select-wrap{ position:relative; display:inline-flex; align-items:center; gap:.5rem }
+.select-modern{
+	appearance: none; -webkit-appearance: none; -moz-appearance: none;
+	background: rgba(0,0,0,0.35);
+	color: #fff;
+	border: 1px solid rgba(255,255,255,0.25);
+	border-radius: 10px;
+	padding: .55rem 2.2rem .55rem .75rem; /* space for arrow */
+	font: inherit;
+	line-height: 1.2;
+	box-shadow: 0 4px 14px rgba(0,0,0,0.25) inset, 0 2px 10px rgba(0,0,0,0.2);
+	backdrop-filter: blur(6px);
+}
+.select-modern:hover{ border-color: rgba(255,255,255,0.35); filter: brightness(1.05) }
+.select-modern:focus{ outline: none; border-color: rgba(255,255,255,0.6); box-shadow: 0 0 0 2px rgba(255,255,255,0.25) }
+.select-wrap::after{
+	content: "";
+	position: absolute;
+	right: 12px; top: 50%; transform: translateY(-50%);
+	width: 10px; height: 10px; pointer-events: none;
+	/* white chevron down via inline SVG */
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+	background-repeat: no-repeat; background-position: center; opacity: .9;
+}
+.fx-stage{ position:relative; display:grid; place-items:center; padding:.5rem; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12) }
+#fx-sdiv{ width:100%; aspect-ratio: 4 / 3; display:block; background:#111; border:1px solid rgba(255,255,255,0.06); position:relative }
+#fx-sdiv .sdiv-canvas{ border: none }
+.fx-note{ opacity:.8; font-size:.9rem; margin:.25rem 0 0 }
+
+/* Stack a control row vertically and limit slider width */
+.fx-stack{ flex-direction: column; align-items: flex-start; gap: .35rem; }
+.fx-stack input[type="range"].range{ inline-size: clamp(220px, 60vw, 520px); }
+
+/* Toolbar styling for the top controls row */
+.fx-toolbar{
+	padding: .5rem;
+	background: rgba(0,0,0,0.35);
+	border: 1px solid rgba(255,255,255,0.12);
+	border-radius: 10px;
+	backdrop-filter: blur(6px);
+}
+
+/* Help icon */
+.fx-help{
+	display:inline-flex; align-items:center; justify-content:center;
+	width:22px; height:22px; border-radius:50%;
+	border:1px solid rgba(255,255,255,0.35);
+	background:rgba(0,0,0,0.35);
+	color:#fff; font-size:13px; line-height:1; cursor:help;
+}
+.fx-help:hover{ filter:brightness(1.1) }
+.fx-help[aria-label]{ position:relative }
+.fx-help[aria-label]:hover::after, .fx-help[aria-label]:focus-visible::after{
+	content: attr(aria-label);
+	position:absolute; top:125%; left:50%; transform:translateX(-50%);
+	background:rgba(0,0,0,0.85); color:#fff; padding:.4rem .5rem; border-radius:6px;
+	white-space:nowrap; font-size:.85rem; pointer-events:none; z-index:10;
+	border:1px solid rgba(255,255,255,0.15);
+}
+
+.shader-editor-wrapper{margin-top:1.5rem;}
+.shader-editor-wrapper,
+.shader-editor-wrapper > .sdiv-overlay{display:flex;flex-direction:column;gap:.75rem}
+.shader-editor-wrapper label{font-weight:600}
+.shader-editor{width:100%;min-height:220px;border:1px solid rgba(0,0,0,0.15);border-radius:.75rem;padding:1rem;font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;background:rgba(255,255,255,0.85);color:#1a1a1a;line-height:1.4;resize:vertical}
+.shader-actions,
+.shader-actions > .sdiv-overlay{display:flex;flex-wrap:wrap;gap:.75rem}
+.shader-actions .btn,.shader-actions .btn-secondary{margin-top:0}
+.shader-status{min-height:1.2em;color:#198754;font-size:.95rem}
+.shader-status.error{color:#dc3545}
+
+/* Enhanced sdiv surfaces */
+.sky-bg{ border-radius:0 !important; border:0; background:transparent; width:100%; }
+.sky-bg > .sdiv-overlay{
+	padding:0;
+	display:flex;
+	align-items:center;
+	justify-content:space-between;
+	gap:1rem;
+	min-height:100%;
+	/* Blur the entire header region */
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	background: rgba(0,0,0,0.12); /* subtle tint to reveal blur */
+}
+.nebula-bg{ border-radius:0 !important; border:0; background:transparent; width:100%; }
+.nebula-bg > .sdiv-overlay{
+	padding:0;
+	display:flex;
+	flex-direction:column;
+	gap:0;
+}
+.twilight-bg{ border-radius:0 !important; border:0; background:transparent; width:100%; }
+.twilight-bg > .sdiv-overlay{
+	padding:0;
+}
+.footer-glow,
+.footer-glow > .sdiv-overlay{
+	display:flex;
+	align-items:center;
+	justify-content:center;
+	color:#fff;
+}
+.footer-glow{
+	width:100%;
+}
+.footer-glow > .sdiv-overlay{ flex-direction:column; gap:0.5rem; border-radius:inherit; padding-inline:clamp(1rem, 4vw, 2rem); padding-block:clamp(0.5rem, 2vw, 1rem); background: transparent; }
+.info-plate[data-static]{
+	display:flex;
+	flex-direction:column;
+	gap:0.25rem;
+	border-radius:0 !important;
+	border:1px solid rgba(255,255,255,0.25);
+	background:linear-gradient(160deg, rgba(255,255,255,0.4), rgba(255,255,255,0.05));
+	padding:0.75rem 1rem;
+	backdrop-filter:blur(10px);
+}
+.info-plate:not([data-static]) > .sdiv-overlay{
+	display:flex;
+	flex-direction:column;
+	gap:0.25rem;
+	padding:0.75rem 1rem;
+	border-radius:0;
+	border:1px solid rgba(255,255,255,0.25);
+	background:linear-gradient(160deg, rgba(255,255,255,0.4), rgba(255,255,255,0.05));
+	backdrop-filter:blur(10px);
+}
+.glow-panel{
+	border-radius:0 !important;
+	box-shadow:none;
+}
+.glow-panel > .sdiv-overlay{
+	padding:1.5rem;
+	max-width:min(100%, 360px);
+	border-radius:0;
+	color:#fff;
+	display:flex;
+	flex-direction:column;
+	gap:1rem;
+	background:transparent; /* everything else transparent */
+}
+.editor-panel{
+	margin-top:1.5rem;
+}
+.editor-panel[data-static]{
+	display:flex;
+	flex-direction:column;
+	gap:.75rem;
+	border-radius:0 !important;
+	padding:1.5rem;
+	background:rgba(255,255,255,0.88);
+	border:1px solid rgba(0,0,0,0.05);
+	box-shadow:none;
+	backdrop-filter:blur(18px);
+}
+.editor-panel:not([data-static]) > .sdiv-overlay{
+	display:flex;
+	flex-direction:column;
+	gap:.75rem;
+	border-radius:0;
+	padding:1.5rem;
+	background:rgba(255,255,255,0.88);
+	border:1px solid rgba(0,0,0,0.05);
+	box-shadow:none;
+	backdrop-filter:blur(18px);
+}
+.action-strip{
+	border-radius:0 !important;
+}
+.action-strip[data-static]{
+	display:flex;
+	flex-wrap:wrap;
+	gap:.75rem;
+	padding:0.75rem;
+	background:rgba(13,110,253,0.12);
+	border:1px solid rgba(13,110,253,0.2);
+	border-radius:0 !important;
+	backdrop-filter:blur(12px);
+}
+.action-strip:not([data-static]) > .sdiv-overlay{
+	display:flex;
+	flex-wrap:wrap;
+	gap:.75rem;
+	padding:0.75rem;
+	background:rgba(13,110,253,0.12);
+	border:1px solid rgba(13,110,253,0.2);
+	border-radius:inherit;
+	backdrop-filter:blur(12px);
+}
+
+section{
+	padding:0;
+	margin:0;
+}
+section > *:first-child{margin-top:0}
+section > *:last-child{margin-bottom:0}
+
+footer[role="contentinfo"]{
+	border-top:1px solid rgba(255,255,255,0.08);
+	padding:clamp(0.75rem, 2vw, 1.25rem) 0;
+	background:transparent;
+	margin-top:auto; /* push to bottom of main when content is short */
+}
+footer[role="contentinfo"] .container{
+	padding:0;
+}
+
+/* Main scrolls independently so header remains in place, footer scrolls with content */
+main[role="main"]{
+	display:flex;
+	flex-direction:column;
+	position:relative;
+	min-height:0; /* allow scrolling inside grid row */
+	overflow:auto; /* main gets its own scrollbar, separate from header */
+	scrollbar-gutter: stable both-edges; /* avoid layout shift when scrollbar shows */
+}
+
+/* Custom scrollbar only for main (so it never intersects the header) */
+main[role="main"]::-webkit-scrollbar{ width:0; height:0; }
+main[role="main"].reveal-scrollbar::-webkit-scrollbar{ width:var(--scrollbar-size); height:var(--scrollbar-size); }
+main[role="main"]::-webkit-scrollbar-track{ background:transparent; }
+main[role="main"].reveal-scrollbar::-webkit-scrollbar-track{ background:var(--scrollbar-track); }
+main[role="main"]::-webkit-scrollbar-thumb{ background:transparent; border-radius:999px; }
+main[role="main"].reveal-scrollbar::-webkit-scrollbar-thumb{ background:var(--scrollbar-thumb); border-radius:999px; }
+main[role="main"].reveal-scrollbar::-webkit-scrollbar-thumb:hover{ background:var(--scrollbar-thumb-hover); }
+
+/* Firefox */
+main[role="main"]{ scrollbar-width: none; }
+main[role="main"].reveal-scrollbar{ scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }
+
+/* GRID OVERLAY: shows vertical and horizontal guide lines that scale with the viewport.
+	 Implementation notes:
+	 - Uses CSS variables --grid-cols and --grid-rows to control density.
+	 - Background is two layered linear-gradients: vertical lines + horizontal lines.
+	 - background-size repeats the gradients the correct number of times so lines move when resized.
+	 - pointer-events:none so overlay doesn't block interaction.
+*/
+body::before{
+	content: "";
+	position:fixed;
+	top:0;
+	left:0;
+	bottom:0;
+	right: var(--scroll-hover-width);
+	pointer-events:none;
+	z-index:9999;
+	opacity:1; /* render dots fully black */
+	/* Create proper grid lines:
+	   Layer 1: vertical lines at each column boundary (repeating left-to-right)
+	   Layer 2: horizontal lines at each row boundary (repeating top-to-bottom)
+	   Using repeating-linear-gradient with a dotted pattern within each grid cell
+	*/
+	background-image:
+		repeating-linear-gradient(
+			90deg,
+			transparent 0,
+			transparent calc(100% / var(--grid-cols) - 2px),
+			var(--grid-line-color) calc(100% / var(--grid-cols) - 2px),
+			var(--grid-line-color) calc(100% / var(--grid-cols))
+		),
+		repeating-linear-gradient(
+			0deg,
+			transparent 0,
+			transparent calc(100% / var(--grid-cols) - 2px),
+			var(--grid-line-color) calc(100% / var(--grid-cols) - 2px),
+			var(--grid-line-color) calc(100% / var(--grid-cols))
+		);
+	background-size: 100% 100%;
+	background-repeat: no-repeat;
+}
+
+body.grid-hidden::before,
+body.grid-hidden::after{
+	display:none;
+}
+
+/* When hovering the scrollbar zone, shrink grid overlay width to keep proportions */
+body.scroll-hover::before{
+	--scroll-hover-width: 5vw;
+}
+
+/* Utilities to draw lines between divs for layout debugging */
+/* Vertical stack separators: add a line between stacked siblings */
+.debug-separators-y > * + *{
+	border-top: var(--sep-width) var(--sep-style) var(--sep-color);
+}
+
+/* Horizontal row separators: add a line between siblings laid out in a row */
+.debug-separators-x{
+	display:flex; /* typical usage is in a row; remove if you already use grid/flex */
+	gap:0; /* show pure separator without visual gaps */
+}
+.debug-separators-x > * + *{
+	border-left: var(--sep-width) var(--sep-style) var(--sep-color);
+}
+
+/* Optional: outline every direct child for quick box visualization (opt-in) */
+.debug-outline > *{
+	outline: 1px dashed rgba(0,0,0,0.4);
+	outline-offset: -1px;
+}
+
+/* Make a subtle highlight on the content area (container) so it's obvious where content sits */
+body::after{
+	content: "";
+	position:fixed;
+	inset:0;
+	margin:0 auto;
+	width:calc(min(100% - 2rem, var(--container-max)));
+	pointer-events:none;
+	z-index:9998;
+	border-left: 1px dashed rgba(0,0,0,0.04);
+	border-right:1px dashed rgba(0,0,0,0.04);
+}
+
+/* Responsive breakpoints: adjust number of columns so overlay reflects common grid systems */
+@media (max-width: 599px){
+	:root{ --grid-cols: 4; --grid-rows: 8; }
+}
+@media (min-width: 600px) and (max-width: 1024px){
+	:root{ --grid-cols: 8; --grid-rows: 12; }
+}
+@media (min-width: 1025px){
+	:root{ --grid-cols: 12; --grid-rows: 12; }
+}
+
+/* Accessibility aid: reduce overlay contrast if user prefers reduced motion or reduced transparency */
+@media (prefers-reduced-transparency: reduce), (prefers-reduced-motion: reduce){
+	body::before{ opacity:0.6 }
+}
+
+/* Small helpers */
+.lead{font-size:1.125rem}
+h1{font-size:clamp(1.5rem, 3.5vw, 2.5rem);margin:0}
+h2{margin-top:0; font-family:'Orbitron','Inter',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial; letter-spacing:.4px}
+h1,h3{ font-family:'Orbitron','Inter',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial; letter-spacing:.4px }
+
+/* Make sure content sits above overlay visuals (z-index lower than overlay but not blocked) */
+header, main, footer{position:relative; z-index:1}
+
+/* Global shader fixed background under everything */
+#global-shader{
+	position:fixed;
+	inset:0;
+	z-index:0;
+	pointer-events:none;
+}
+
+/* When prerendered video is active, hide the shader canvas for perf */
+body.prerender-active #global-shader .sdiv-canvas{ display:none !important; }
+
+/* Pre-rendered background video (sits exactly where the global shader does) */
+#bg-prerender{
+  position:fixed; inset:0; z-index:0;
+  object-fit:cover; width:100vw; height:100vh;
+  pointer-events:none; opacity:1;
+}
+
+/* Improve legibility on complex backgrounds */
+h1,h2,h3,p,li{ text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+
+/* Hero section */
+.hero-main{ padding:1.25rem 0 1.25rem; }
+.hero-title{ font-size:clamp(1.35rem, 3vw, 2rem); margin:.25rem 0; }
+.hero-sub{ opacity:.9; margin:0 0 .5rem; max-width:58ch }
+.hero-cta{ display:flex; gap:.75rem; flex-wrap:wrap; justify-content:center }
+
+/* Center the hero section content */
+.hero-main{ display:flex; justify-content:center; text-align:center }
+.hero-main > .hero-shader{ width:100%; max-width:980px }
+
+/* Shader-backed hero panel */
+.hero-shader{ border:1px solid rgba(255,255,255,0.12); border-radius:.75rem; background:transparent }
+.hero-shader > .sdiv-overlay{ display:flex; flex-direction:column; align-items:center; gap:.5rem; padding:1rem }
+
+/* Shader-powered RSVP button */
+.rsvp-sdiv{
+	display:inline-block;
+	width: clamp(320px, 36vw, 560px);
+	height: clamp(56px, 7.2vw, 72px); /* much less tall */
+	border-radius: 16px;
+	overflow: hidden;
+	position: relative;
+	box-shadow: 0 8px 24px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.18) inset;
+	transform: translateZ(0);
+}
+.rsvp-sdiv > .sdiv-overlay{
+	display:flex; align-items:center; justify-content:center;
+	padding:0; /* maximize canvas area */
+}
+.rsvp-sdiv .sdiv-canvas{ filter: saturate(1.15) contrast(1.05) }
+.rsvp-overlay{
+	display:flex; align-items:center; justify-content:center;
+	width:100%; height:100%;
+	background: transparent !important;
+	border: none !important;
+	color: #fff; text-decoration:none;
+	font-family: 'Orbitron','Inter',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial;
+	font-weight: 700;
+	font-size: clamp(1.25rem, 3.4vw, 2.1rem); /* bigger text */
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	text-shadow: 0 2px 10px rgba(255, 0, 170, 0.35), 0 1px 2px rgba(0,0,0,0.7);
+}
+.rsvp-sdiv:hover{ transform: translateZ(0) scale(1.015); box-shadow: 0 12px 28px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.22) inset }
+.rsvp-sdiv:active{ transform: translateZ(0) scale(0.99) }
+
+/* Soft info note used for friendly notices */
+.soft-note{
+	display:block;
+	margin:.25rem 0 .5rem;
+	padding:.5rem .75rem;
+	border-radius:6px;
+	background:rgba(0,0,0,0.25);
+	border:1px solid rgba(255,255,255,0.15);
+	font-size:.95rem;
+	opacity:.95;
+}
+
+/* Temporary highlight when applying a shader */
+@keyframes targetFlash {
+	0% { box-shadow: 0 0 0 0 rgba(13,110,253,0.6); }
+	70% { box-shadow: 0 0 0 8px rgba(13,110,253,0.0); }
+	100% { box-shadow: 0 0 0 0 rgba(13,110,253,0.0); }
+}
+.target-flash{
+	position:relative;
+	animation: targetFlash 700ms ease-out 1;
+}
+
+/* Floating Action Button (Shader Editor) */
+.fab{
+	position:fixed;
+	right:clamp(12px, 2vw, 20px);
+	bottom:clamp(12px, 2vw, 20px);
+	width:48px; height:48px; border-radius:50%;
+	display:inline-flex; align-items:center; justify-content:center;
+	background:transparent; color:#fff; border:1px solid rgba(255,255,255,0.25); cursor:pointer;
+	box-shadow:0 8px 24px rgba(0,0,0,0.25);
+	z-index:1001;
+	font-size:20px; line-height:1;
+}
+.fab:hover{ filter:brightness(0.95) }
+.fab:active{ transform:scale(0.98) }
+
+/* Background playback dock and buttons */
+.playback-dock{
+	position:fixed;
+	right:clamp(12px, 2vw, 20px);
+	bottom:clamp(12px, 2vw, 20px);
+	display:flex; gap:8px; z-index:1002;
+}
+.playback-dock .playback-toggle,
+.playback-dock .settings-toggle{ position:static; right:auto; bottom:auto; }
+
+.playback-toggle{
+	position:fixed;
+	right:clamp(12px, 2vw, 20px);
+	bottom:clamp(12px, 2vw, 20px);
+	width:40px; height:40px;
+	border-radius:50%;
+	appearance:none; border:1px solid rgba(255,255,255,0.25);
+	background:rgba(0,0,0,0.35);
+	color:#fff; font-size:18px; line-height:1;
+	display:inline-flex; align-items:center; justify-content:center;
+	cursor:pointer; z-index:1002;
+	box-shadow:0 8px 24px rgba(0,0,0,0.25);
+}
+.playback-toggle:hover{ filter:brightness(1.05) }
+.playback-toggle:active{ transform:scale(0.98) }
+.playback-toggle:focus-visible{ outline:2px solid rgba(255,255,255,0.65); outline-offset:2px }
+
+.settings-toggle{
+	width:40px; height:40px; border-radius:50%;
+	appearance:none; border:1px solid rgba(255,255,255,0.25);
+	background:rgba(0,0,0,0.35);
+	color:#fff; font-size:18px; line-height:1;
+	display:inline-flex; align-items:center; justify-content:center;
+	cursor:pointer; box-shadow:0 8px 24px rgba(0,0,0,0.25);
+}
+.settings-toggle:hover{ filter:brightness(1.05) }
+.settings-toggle:active{ transform:scale(0.98) }
+.settings-toggle:focus-visible{ outline:2px solid rgba(255,255,255,0.65); outline-offset:2px }
+
+/* Editor modal overlay using sdiv for blur */
+.editor-modal{ display:none; position:fixed; inset:0; z-index:1000; }
+.editor-modal.open{ display:block; }
+.editor-modal > .sdiv-overlay{
+	position:fixed; inset:0;
+	background:rgba(0,0,0,0.25);
+	backdrop-filter: blur(16px);
+	-webkit-backdrop-filter: blur(16px);
+	display:flex; align-items:center; justify-content:center;
+	padding:clamp(12px, 4vw, 24px);
+}
+.editor-sheet{
+	width:min(100%, 920px);
+	background:rgba(255,255,255,0.9);
+	color:#1a1a1a;
+	border:1px solid rgba(0,0,0,0.08);
+	box-shadow:0 12px 36px rgba(0,0,0,0.3);
+}
+.editor-sheet-header{ display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.75rem 1rem; border-bottom:1px solid rgba(0,0,0,0.06); }
+.editor-title{ margin:0; font-size:1rem; font-weight:700; }
+.editor-close{ appearance:none; border:none; background:transparent; font-size:1.25rem; line-height:1; cursor:pointer; padding:.25rem; color:#333 }
+.editor-close:hover{ color:#000 }
+.editor-sheet-body{ padding:1rem; display:flex; flex-direction:column; gap:.75rem }
+
+/* Removed settings modal styles */
+
+/* Accessibility helper */
+.sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+/* Swal-like performance popup */
+.swal-modal{ position:fixed; inset:0; z-index:1100; display:none; }
+.swal-modal.open{ display:block; }
+.swal-modal::before{
+	content:""; position:absolute; inset:0;
+	background:rgba(0,0,0,0.35);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+}
+.swal-dialog{
+	position:absolute; left:50%; top:50%; transform:translate(-50%, -50%);
+	width:min(94vw, 520px);
+	background:linear-gradient(160deg, rgba(255,255,255,0.92), rgba(255,255,255,0.82));
+	color:#1a1a1a;
+	border:1px solid rgba(0,0,0,0.08);
+	box-shadow:0 18px 48px rgba(0,0,0,0.35);
+	border-radius:14px;
+	overflow:hidden;
+}
+.swal-head{ padding:0.9rem 1rem; border-bottom:1px solid rgba(0,0,0,0.06); display:flex; align-items:center; justify-content:space-between; gap:.5rem }
+.swal-title{ margin:0; font-weight:700; font-size:1.05rem; font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Roboto }
+.swal-close{ appearance:none; border:none; background:transparent; font-size:1.25rem; line-height:1; cursor:pointer; padding:.25rem; color:#333 }
+.swal-close:hover{ color:#000 }
+.swal-body{ padding:1rem; display:flex; flex-direction:column; gap:.5rem; }
+.swal-body p{ margin:0; color:#222 }
+.swal-actions{ display:flex; gap:.5rem; justify-content:flex-end; padding:0 1rem 1rem }
+.swal-actions .btn{ margin-top:0 }
+.btn-ghost{ appearance:none; border:1px solid rgba(0,0,0,0.12); background:transparent; color:#1a1a1a; padding:.6rem 1rem; border-radius:6px; cursor:pointer }
+.btn-ghost:hover{ background:rgba(0,0,0,0.05) }
+
+/* Simple progress bar for prerender modal */
+.swal-progress{ width:100%; background:rgba(0,0,0,0.08); border-radius:999px; height:10px; overflow:hidden; margin-top:.5rem; border:1px solid rgba(0,0,0,0.08) }
+.swal-progress > .bar{ height:100%; width:0%; background:linear-gradient(90deg, #0d6efd, #6610f2); transition:width .2s ease; }
+.swal-meta{ display:flex; align-items:center; justify-content:space-between; gap:.5rem; font-size:.9rem; opacity:.85; margin-top:.35rem }
+
+/* HCB link highlight */
+.hcb-link{ color:#ff3b3b; font-weight:600; }
+.hcb-link:visited{ color:#ff3b3b; }
+.hcb-link:hover{ color:#ff6b6b; text-decoration:underline; }
+

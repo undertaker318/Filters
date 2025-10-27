@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Filters — YSWS for Technical Art</title>
+
+    <meta name="google-site-verification" content="YOUR_GOOGLE_SITE_VERIFICATION_TOKEN">
+    <meta name="description" content="A small demo page for Filters — responsive, accessible, and ready for Google verification and social previews.">
+    <meta name="keywords" content="filters, demo, responsive, accessibility">
+    <meta name="robots" content="index, follow">
+
+    <meta property="og:title" content="Filters — Clean, Responsive Demo">
+    <meta property="og:description" content="A simple demo with shader backgrounds and layout debugging tools.">
+    <meta property="og:type" content="website">
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+    <meta name="theme-color" content="#0d6efd">
+
+  <!-- Fonts: Orbitron (futuristic headings) + Inter (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body class="grid-hidden">
+    <!-- Global shader background covering the whole viewport -->
+  <sdiv id="global-shader" class="global-bg shared-shader"></sdiv>
+    <header role="banner">
+      <sdiv class="sky-bg" data-static="true">
+        <div class="container header-bar">
+          <div class="header-left">
+            <a href="index.html" class="logo-link" aria-label="Filters">
+              <img src="favicon.svg" alt="Filters logo" class="logo-img">
+            </a>
+            <a href="https://hackclub.com/" target="_blank" rel="noopener" class="logo-link" aria-label="Hack Club">
+              <img src="https://assets.hackclub.com/flag-orpheus-top.svg" alt="Hack Club logo" class="logo-img hackclub-logo">
+            </a>
+            <a href="index.html" class="brand" aria-label="Filters Home">Filters</a>
+          </div>
+          <nav aria-label="Primary">
+            <ul class="nav-list">
+              <li><a href="index.html" aria-current="page">Home</a></li>
+              <li><a href="filters.html">Filters</a></li>
+              <li><a href="faq.html">FAQ</a></li>
+              <li><a href="https://forms.fillout.com/t/6XCLcPRxjPus" target="_blank" rel="noopener">Apply</a></li>
+            </ul>
+          </nav>
+        </div>
+      </sdiv>
+    </header>
+
+    <main role="main">
+  <sdiv class="nebula-bg" data-static="true">
+        <div class="container content-shell">
+        <section class="hero-main">
+          <sdiv class="hero-shader">
+            <script type="x-shader/x-fragment">
+precision mediump float;
+uniform float u_time;
+uniform vec2 u_resolution;
+
+void main(){
+  vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+  // Centered coordinates with aspect fix
+  vec2 p = (uv - 0.5);
+  p.x *= u_resolution.x / max(1.0, u_resolution.y);
+  float r = length(p);
+  float a = atan(p.y, p.x);
+  // Soft radial glow with animated bands
+  float bands = 0.35 + 0.35 * cos(6.0*a + u_time*0.8);
+  float glow = bands * exp(-3.0*r*r);
+  vec3 base = vec3(0.06, 0.08, 0.12);
+  vec3 tint = vec3(0.10, 0.16, 0.28);
+  vec3 col = mix(base, tint, clamp(glow, 0.0, 1.0));
+  gl_FragColor = vec4(col, 0.85);
+}
+            </script>
+            <h2 class="hero-title">Make something real in 15 hours.</h2>
+            <p class="hero-sub">Build an image filter, a quirky classifier, or a themed drawing tool. Ship a demo and get a drawing tablet grant.</p>
+            <div class="hero-cta">
+              <sdiv class="btn rsvp-sdiv" data-static="true">
+                <script type="x-shader/x-fragment">
+  precision mediump float;
+  uniform float u_time;
+  uniform vec2 u_resolution;
+
+  const float TARGET_W = 768.0;
+  const float TARGET_H = 432.0;
+
+  float dot2(in vec2 v ) { return dot(v,v); }
+
+  float sdTrapezoid( in vec2 p, in float r1, float r2, float he )
+  {
+      vec2 k1 = vec2(r2,he);
+      vec2 k2 = vec2(r2-r1,2.0*he);
+      p.x = abs(p.x);
+      vec2 ca = vec2(p.x-min(p.x,(p.y<0.0)?r1:r2), abs(p.y)-he);
+      vec2 cb = p - k1 + k2*clamp( dot(k1-p,k2)/dot2(k2), 0.0, 1.0 );
+      float s = (cb.x<0.0 && ca.y<0.0) ? -1.0 : 1.0;
+      return s*sqrt( min(dot2(ca),dot2(cb)) );
+  }
+
+  float sdLine( in vec2 p, in vec2 a, in vec2 b )
+  {
+      vec2 pa = p-a, ba = b-a;
+      float h = clamp( dot(pa,ba)/dot(ba,ba), 0.0, 1.0 );
+      return length( pa - ba*h );
+  }
+
+  float sdBox( in vec2 p, in vec2 b )
+  {
+      vec2 d = abs(p)-b;
+      return length(max(d,vec2(0))) + min(max(d.x,d.y),0.0);
+  }
+
+  float opSmoothUnion(float d1, float d2, float k){
+      float h = clamp(0.5 + 0.5 * (d2 - d1) / k, 0.0, 1.0);
+      return mix(d2, d1 , h) - k * h * ( 1.0 - h);
+  }
+
+  float sun(vec2 uv, float battery)
+  {
+      float iTime = u_time;
+      float val = smoothstep(0.3, 0.29, length(uv));
+      float bloom = smoothstep(0.7, 0.0, length(uv));
+      float cut = 3.0 * sin((uv.y + iTime * 0.2 * (battery + 0.02)) * 100.0)
+                + clamp(uv.y * 14.0 + 1.0, -6.0, 6.0);
+      cut = clamp(cut, 0.0, 1.0);
+      return clamp(val * cut, 0.0, 1.0) + bloom * 0.6;
+  }
+
+  float grid(vec2 uv, float battery)
+  {
+      float iTime = u_time;
+      vec2 size = vec2(uv.y, uv.y * uv.y * 0.2) * 0.01;
+      uv += vec2(0.0, iTime * 4.0 * (battery + 0.05));
+      uv = abs(fract(uv) - 0.5);
+      vec2 lines = smoothstep(size, vec2(0.0), uv);
+      lines += smoothstep(size * 5.0, vec2(0.0), uv) * 0.4 * battery;
+      return clamp(lines.x + lines.y, 0.0, 3.0);
+  }
+
+  float sdCloud(in vec2 p, in vec2 a1, in vec2 b1, in vec2 a2, in vec2 b2, float w)
+  {
+      float lineVal1 = sdLine(p, a1, b1);
+      float lineVal2 = sdLine(p, a2, b2);
+      vec2 ww = vec2(w*1.5, 0.0);
+      vec2 left = max(a1 + ww, a2 + ww);
+      vec2 right = min(b1 - ww, b2 - ww);
+      vec2 boxCenter = (left + right) * 0.5;
+      float boxH = abs(a2.y - a1.y) * 0.5;
+      float boxVal = sdBox(p - boxCenter, vec2(0.04, boxH)) + w;
+      float uniVal1 = opSmoothUnion(lineVal1, boxVal, 0.05);
+      float uniVal2 = opSmoothUnion(lineVal2, boxVal, 0.05);
+      return min(uniVal1, uniVal2);
+  }
+
+  void main(){
+    // Preserve a 768x432 view inside the button (contain)
+    float targetAspect = TARGET_W / TARGET_H;
+    float viewAspect = u_resolution.x / max(1.0, u_resolution.y);
+    vec2 size = u_resolution;
+    vec2 origin = vec2(0.0);
+    if (viewAspect > targetAspect) {
+      size.x = u_resolution.y * targetAspect;
+      origin.x = 0.5 * (u_resolution.x - size.x);
+    } else if (viewAspect < targetAspect) {
+      size.y = u_resolution.x / targetAspect;
+      origin.y = 0.5 * (u_resolution.y - size.y);
+    }
+    vec2 iResolution = size;
+    vec2 fragCoord = gl_FragCoord.xy - origin;
+
+    vec2 uv = (2.0 * fragCoord - iResolution) / max(1.0, iResolution.y);
+    float battery = 1.0;
+
+    float fog = smoothstep(0.1, -0.02, abs(uv.y + 0.2));
+    vec3 col = vec3(0.0, 0.1, 0.2);
+    if (uv.y < -0.2)
+    {
+      vec2 guv = uv;
+      guv.y = 3.0 / (abs(uv.y + 0.2) + 0.05);
+      guv.x *= guv.y * 1.0;
+      float gridVal = grid(guv, battery);
+      col = mix(col, vec3(1.0, 0.5, 1.0), gridVal);
+    }
+    else
+    {
+      float fujiD = min(uv.y * 4.5 - 0.5, 1.0);
+      vec2 sunUV = uv + vec2(0.75, 0.2);
+      col = vec3(1.0, 0.2, 1.0);
+      float sunVal = sun(sunUV, battery);
+      col = mix(col, vec3(1.0, 0.4, 0.1), sunUV.y * 2.0 + 0.2);
+      col = mix(vec3(0.0), col, sunVal);
+
+      float fujiVal = sdTrapezoid( uv + vec2(-0.75 + sunUV.y * 0.0, 0.5), 1.75 + pow(uv.y * uv.y, 2.1), 0.2, 0.5);
+      float waveVal = uv.y + sin(uv.x * 20.0 + u_time * 2.0) * 0.05 + 0.2;
+      float wave_width = smoothstep(0.0, 0.01, (waveVal));
+
+      col = mix( col, mix(vec3(0.0, 0.0, 0.25), vec3(1.0, 0.0, 0.5), fujiD), step(fujiVal, 0.0));
+      col = mix( col, vec3(1.0, 0.5, 1.0), wave_width * step(fujiVal, 0.0));
+      col = mix( col, vec3(1.0, 0.5, 1.0), 1.0 - smoothstep(0.0, 0.01, abs(fujiVal)) );
+      col += mix( col, mix(vec3(1.0, 0.12, 0.8), vec3(0.0, 0.0, 0.2), clamp(uv.y * 3.5 + 3.0, 0.0, 1.0)), step(0.0, fujiVal) );
+
+      vec2 cloudUV = uv;
+      cloudUV.x = mod(cloudUV.x + u_time * 0.1, 4.0) - 2.0;
+      float cloudTime = u_time * 0.5;
+      float cloudY = -0.5;
+      float cloudVal1 = sdCloud(cloudUV,
+                                vec2(0.1 + sin(cloudTime + 140.5)*0.1, cloudY),
+                                vec2(1.05 + cos(cloudTime * 0.9 - 36.56) * 0.1, cloudY),
+                                vec2(0.2 + cos(cloudTime * 0.867 + 387.165) * 0.1, 0.25 + cloudY),
+                                vec2(0.5 + cos(cloudTime * 0.9675 - 15.162) * 0.09, 0.25 + cloudY), 0.075);
+      cloudY = -0.6;
+      float cloudVal2 = sdCloud(cloudUV,
+                                vec2(-0.9 + cos(cloudTime * 1.02 + 541.75) * 0.1, cloudY),
+                                vec2(-0.5 + sin(cloudTime * 0.9 - 316.56) * 0.1, cloudY),
+                                vec2(-1.5 + cos(cloudTime * 0.867 + 37.165) * 0.1, 0.25 + cloudY),
+                                vec2(-0.6 + sin(cloudTime * 0.9675 + 665.162) * 0.09, 0.25 + cloudY), 0.075);
+      float cloudVal = min(cloudVal1, cloudVal2);
+      col = mix(col, vec3(0.0, 0.0, 0.2), 1.0 - smoothstep(0.075 - 0.0001, 0.075, cloudVal));
+      col += vec3(1.0) * (1.0 - smoothstep(0.0, 0.01, abs(cloudVal - 0.075)));
+    }
+
+    col += fog * fog * fog;
+    col = mix(vec3(col.r) * 0.5, col, 0.7);
+    gl_FragColor = vec4(col, 1.0);
+  }
+                </script>
+                <a class="rsvp-overlay" href="https://forms.fillout.com/t/6XCLcPRxjPus" target="_blank" rel="noopener" aria-label="RSVP">RSVP</a>
+              </sdiv>
+            </div>
+          </sdiv>
+        </section>
+
+        <section class="ysws">
+          <h2>YSWS: 15 hours of making → a drawing tablet</h2>
+          <p>Filters is a tiny program for technical art. YSWS is a 15‑hour sprint to explore an idea and ship a small demo.</p>
+
+          <div class="ysws-grid">
+            <div class="ysws-card">
+              <h3>Good projects</h3>
+              <ul>
+                <li>Spend 15h creating an image filter and compose something with it.</li>
+                <li>Spend 15h training a classifier for uncommon items (umbrellas, harps, etc.).</li>
+                <li>Spend 15h making a medieval-themed drawing tool.</li>
+              </ul>
+            </div>
+
+            <div class="ysws-card bad">
+              <h3>Not a fit</h3>
+              <ul>
+                <li>Basic drawing app clone.</li>
+                <li>Basic MNIST classifier.</li>
+                <li>Purely auto‑generated content without original craft.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="ysws-cta">
+            <!-- RSVP button removed per request; keeping note below -->
+            <!--
+            <sdiv class="btn rsvp-sdiv" data-static="true">
+              <script type="x-shader/x-fragment">
+precision mediump float;
+uniform float u_time;
+uniform vec2 u_resolution;
+
+const float TARGET_W = 768.0;
+const float TARGET_H = 432.0;
+
+float dot2(in vec2 v ) { return dot(v,v); }
+float sdTrapezoid( in vec2 p, in float r1, float r2, float he )
+{
+    vec2 k1 = vec2(r2,he);
+    vec2 k2 = vec2(r2-r1,2.0*he);
+    p.x = abs(p.x);
+    vec2 ca = vec2(p.x-min(p.x,(p.y<0.0)?r1:r2), abs(p.y)-he);
+    vec2 cb = p - k1 + k2*clamp( dot(k1-p,k2)/dot2(k2), 0.0, 1.0 );
+    float s = (cb.x<0.0 && ca.y<0.0) ? -1.0 : 1.0;
+    return s*sqrt( min(dot2(ca),dot2(cb)) );
+}
+float sdLine( in vec2 p, in vec2 a, in vec2 b )
+{
+    vec2 pa = p-a, ba = b-a;
+    float h = clamp( dot(pa,ba)/dot(ba,ba), 0.0, 1.0 );
+    return length( pa - ba*h );
+}
+float sdBox( in vec2 p, in vec2 b )
+{
+    vec2 d = abs(p)-b;
+    return length(max(d,vec2(0))) + min(max(d.x,d.y),0.0);
+}
+float opSmoothUnion(float d1, float d2, float k){
+    float h = clamp(0.5 + 0.5 * (d2 - d1) / k, 0.0, 1.0);
+    return mix(d2, d1 , h) - k * h * ( 1.0 - h);
+}
+float sun(vec2 uv, float battery)
+{
+    float iTime = u_time;
+    float val = smoothstep(0.3, 0.29, length(uv));
+    float bloom = smoothstep(0.7, 0.0, length(uv));
+    float cut = 3.0 * sin((uv.y + iTime * 0.2 * (battery + 0.02)) * 100.0)
+              + clamp(uv.y * 14.0 + 1.0, -6.0, 6.0);
+    cut = clamp(cut, 0.0, 1.0);
+    return clamp(val * cut, 0.0, 1.0) + bloom * 0.6;
+}
+float grid(vec2 uv, float battery)
+{
+    float iTime = u_time;
+    vec2 size = vec2(uv.y, uv.y * uv.y * 0.2) * 0.01;
+    uv += vec2(0.0, iTime * 4.0 * (battery + 0.05));
+    uv = abs(fract(uv) - 0.5);
+    vec2 lines = smoothstep(size, vec2(0.0), uv);
+    lines += smoothstep(size * 5.0, vec2(0.0), uv) * 0.4 * battery;
+    return clamp(lines.x + lines.y, 0.0, 3.0);
+}
+float sdCloud(in vec2 p, in vec2 a1, in vec2 b1, in vec2 a2, in vec2 b2, float w)
+{
+    float lineVal1 = sdLine(p, a1, b1);
+    float lineVal2 = sdLine(p, a2, b2);
+    vec2 ww = vec2(w*1.5, 0.0);
+    vec2 left = max(a1 + ww, a2 + ww);
+    vec2 right = min(b1 - ww, b2 - ww);
+    vec2 boxCenter = (left + right) * 0.5;
+    float boxH = abs(a2.y - a1.y) * 0.5;
+    float boxVal = sdBox(p - boxCenter, vec2(0.04, boxH)) + w;
+    float uniVal1 = opSmoothUnion(lineVal1, boxVal, 0.05);
+    float uniVal2 = opSmoothUnion(lineVal2, boxVal, 0.05);
+    return min(uniVal1, uniVal2);
+}
+void main(){
+  float targetAspect = TARGET_W / TARGET_H;
+  float viewAspect = u_resolution.x / max(1.0, u_resolution.y);
+  vec2 size = u_resolution;
+  vec2 origin = vec2(0.0);
+  if (viewAspect > targetAspect) {
+    size.x = u_resolution.y * targetAspect;
+    origin.x = 0.5 * (u_resolution.x - size.x);
+  } else if (viewAspect < targetAspect) {
+    size.y = u_resolution.x / targetAspect;
+    origin.y = 0.5 * (u_resolution.y - size.y);
+  }
+  vec2 iResolution = size;
+  vec2 fragCoord = gl_FragCoord.xy - origin;
+  vec2 uv = (2.0 * fragCoord - iResolution) / max(1.0, iResolution.y);
+  float battery = 1.0;
+
+  float fog = smoothstep(0.1, -0.02, abs(uv.y + 0.2));
+  vec3 col = vec3(0.0, 0.1, 0.2);
+  if (uv.y < -0.2)
+  {
+    vec2 guv = uv;
+    guv.y = 3.0 / (abs(uv.y + 0.2) + 0.05);
+    guv.x *= guv.y * 1.0;
+    float gridVal = grid(guv, battery);
+    col = mix(col, vec3(1.0, 0.5, 1.0), gridVal);
+  }
+  else
+  {
+    float fujiD = min(uv.y * 4.5 - 0.5, 1.0);
+    vec2 sunUV = uv + vec2(0.75, 0.2);
+    col = vec3(1.0, 0.2, 1.0);
+    float sunVal = sun(sunUV, battery);
+    col = mix(col, vec3(1.0, 0.4, 0.1), sunUV.y * 2.0 + 0.2);
+    col = mix(vec3(0.0), col, sunVal);
+
+    float fujiVal = sdTrapezoid( uv + vec2(-0.75 + sunUV.y * 0.0, 0.5), 1.75 + pow(uv.y * uv.y, 2.1), 0.2, 0.5);
+    float waveVal = uv.y + sin(uv.x * 20.0 + u_time * 2.0) * 0.05 + 0.2;
+    float wave_width = smoothstep(0.0, 0.01, (waveVal));
+
+    col = mix( col, mix(vec3(0.0, 0.0, 0.25), vec3(1.0, 0.0, 0.5), fujiD), step(fujiVal, 0.0));
+    col = mix( col, vec3(1.0, 0.5, 1.0), wave_width * step(fujiVal, 0.0));
+    col = mix( col, vec3(1.0, 0.5, 1.0), 1.0 - smoothstep(0.0, 0.01, abs(fujiVal)) );
+    col += mix( col, mix(vec3(1.0, 0.12, 0.8), vec3(0.0, 0.0, 0.2), clamp(uv.y * 3.5 + 3.0, 0.0, 1.0)), step(0.0, fujiVal) );
+
+    vec2 cloudUV = uv;
+    cloudUV.x = mod(cloudUV.x + u_time * 0.1, 4.0) - 2.0;
+    float cloudTime = u_time * 0.5;
+    float cloudY = -0.5;
+    float cloudVal1 = sdCloud(cloudUV,
+                              vec2(0.1 + sin(cloudTime + 140.5)*0.1, cloudY),
+                              vec2(1.05 + cos(cloudTime * 0.9 - 36.56) * 0.1, cloudY),
+                              vec2(0.2 + cos(cloudTime * 0.867 + 387.165) * 0.1, 0.25 + cloudY),
+                              vec2(0.5 + cos(cloudTime * 0.9675 - 15.162) * 0.09, 0.25 + cloudY), 0.075);
+    cloudY = -0.6;
+    float cloudVal2 = sdCloud(cloudUV,
+                              vec2(-0.9 + cos(cloudTime * 1.02 + 541.75) * 0.1, cloudY),
+                              vec2(-0.5 + sin(cloudTime * 0.9 - 316.56) * 0.1, cloudY),
+                              vec2(-1.5 + cos(cloudTime * 0.867 + 37.165) * 0.1, 0.25 + cloudY),
+                              vec2(-0.6 + sin(cloudTime * 0.9675 + 665.162) * 0.09, 0.25 + cloudY), 0.075);
+    float cloudVal = min(cloudVal1, cloudVal2);
+    col = mix(col, vec3(0.0, 0.0, 0.2), 1.0 - smoothstep(0.075 - 0.0001, 0.075, cloudVal));
+    col += vec3(1.0) * (1.0 - smoothstep(0.0, 0.01, abs(cloudVal - 0.075)));
+  }
+
+  col += fog * fog * fog;
+  col = mix(vec3(col.r) * 0.5, col, 0.7);
+  gl_FragColor = vec4(col, 1.0);
+}
+              </script>
+              <a class="rsvp-overlay" href="https://forms.fillout.com/t/6XCLcPRxjPus" target="_blank" rel="noopener" aria-label="RSVP">RSVP</a>
+            </sdiv>
+            -->
+            <small class="ysws-note">We’ll review for scope, originality, execution plan, and our quality policy.</small>
+          </div>
+        </section>
+
+        
+
+        <!-- Pruned old demo/debug sections for a cleaner main UI -->
+        </div>
+      </sdiv>
+
+  <sdiv class="twilight-bg" data-static="true">
+        <div class="container footer-glow">
+          <p style="margin:0;">&copy; <span id="year"></span> Filters! </p>
+        </div>
+      </sdiv>
+    </main>
+
+    <!-- Removed shader editor and settings for a minimal UI -->
+
+    
+
+    <script>
+      document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
+  <script src="js/sdiv.js" defer type="module"></script>
+  <script src="js/bg-shaders.js" defer></script>
+    <script src="js/script.js" defer></script>
+    
+        <!-- Background playback dock (fixed overlay, bottom-right) -->
+        <div class="playback-dock" role="group" aria-label="Background controls">
+          <button id="bg-settings" class="settings-toggle" type="button" aria-label="Performance settings" title="Performance settings">⚙</button>
+          <button id="bg-playback" class="playback-toggle" type="button" aria-pressed="false" aria-label="Pause background" title="Pause (Space)">⏸</button>
+        </div>
+  </body>
+</html>
+

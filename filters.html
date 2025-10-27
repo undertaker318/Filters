@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Filters Demo — YSWS</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body class="grid-hidden">
+    <sdiv id="global-shader" class="global-bg shared-shader"></sdiv>
+
+    <header role="banner">
+      <sdiv class="sky-bg" data-static="true">
+        <div class="container header-bar">
+          <div class="header-left">
+            <a href="index.html" class="logo-link" aria-label="Filters">
+              <img src="favicon.svg" alt="Filters logo" class="logo-img">
+            </a>
+            <a href="https://hackclub.com/" target="_blank" rel="noopener" class="logo-link" aria-label="Hack Club">
+              <img src="https://assets.hackclub.com/flag-orpheus-top.svg" alt="Hack Club logo" class="logo-img hackclub-logo">
+            </a>
+            <a href="index.html" class="brand" aria-label="Filters Home">Filters</a>
+          </div>
+          <nav aria-label="Primary">
+            <ul class="nav-list">
+              <li><a href="index.html">Home</a></li>
+              <li><a href="filters.html" aria-current="page">Filters</a></li>
+              <li><a href="faq.html">FAQ</a></li>
+              <li><a href="https://forms.fillout.com/t/6XCLcPRxjPus" target="_blank" rel="noopener">Apply</a></li>
+            </ul>
+          </nav>
+        </div>
+      </sdiv>
+    </header>
+
+    <main role="main">
+      <sdiv class="nebula-bg" data-static="true">
+        <div class="container content-shell">
+          <section class="ysws" aria-labelledby="fx-title">
+            <h2 id="fx-title">Camera & Photo Effects</h2>
+            <p class="fx-sub">A simple, minimal filter lab — a concrete example of a good 15‑hour project.</p>
+            <div class="fx-controls">
+              <div class="fx-row fx-toolbar">
+                <button class="btn" id="fx-start">Start camera</button>
+                <button class="btn-secondary" id="fx-stop" disabled>Stop</button>
+                <label class="fx-upload btn-secondary" for="fx-photo">Choose photo
+                  <input id="fx-photo" type="file" accept="image/*" hidden>
+                </label>
+                <div class="select-wrap">
+                  <label for="fx-mode" class="fx-label">Filter</label>
+                  <select id="fx-mode" class="select-modern" aria-label="Effect">
+                  <option value="0">Passthrough</option>
+                  <option value="6">Toon + edges</option>
+                  <option value="3">Edges — Sobel</option>
+                  <option value="4">Edges — Laplacian</option>
+                  <option value="5">Outlines — DoG</option>
+                  <option value="1">Grayscale</option>
+                  <option value="2">Invert</option>
+                  <option value="7">Color + outline</option>
+                  <option value="8">Blur — Box 3x3</option>
+                  <option value="9">Blur — Gaussian 5x5</option>
+                  <option value="10">Sharpen</option>
+                  <option value="11">Emboss</option>
+                  <option value="12">Posterize</option>
+                  <option value="13">Threshold BW</option>
+                  <option value="14">Sepia</option>
+                  <option value="15">Pixelate</option>
+                  <option value="16">Vignette</option>
+                  </select>
+                </div>
+                <button type="button" class="fx-help" aria-label="Tip: We preload example.png. Start the camera or choose a photo to override.">?</button>
+              </div>
+              <div class="fx-row">
+                <label for="fx-amount">Amount</label>
+                <input id="fx-amount" class="range" type="range" min="0" max="1" step="0.01" value="0.5" />
+                <span id="fx-amount-val" class="range-val" aria-live="polite">0.50</span>
+                <label for="fx-scale">Size</label>
+                <input id="fx-scale" class="range" type="range" min="2" max="64" step="1" value="8" />
+                <span id="fx-scale-val" class="range-val" aria-live="polite">8</span>
+              </div>
+              <div class="fx-row fx-stack">
+                <label for="fx-stage-width">Stage width</label>
+                <input id="fx-stage-width" class="range" type="range" min="240" max="1200" step="1" value="640" />
+                <span id="fx-stage-width-val" class="range-val" aria-live="polite">640 px</span>
+              </div>
+            </div>
+            <div class="fx-stage">
+              <sdiv id="fx-sdiv" aria-label="Effects output"></sdiv>
+              <video id="fx-video" playsinline muted hidden></video>
+            </div>
+            <p class="fx-note">Tip: We preload example.png so you can try filters right away. Start the camera or choose a photo to override.</p>
+          </section>
+
+          <section id="help" class="ysws">
+            <div class="ysws-card">
+              <h3>About</h3>
+              <p>This lab applies GPU shaders to your camera or photo in real time. It’s intentionally simple — something you could plausibly build within the YSWS 15‑hour scope.</p>
+            </div>
+          </section>
+        </div>
+      </sdiv>
+
+      <sdiv class="twilight-bg" data-static="true">
+        <div class="container footer-glow">
+          <p style="margin:0;">&copy; <span id="year"></span> Filters!</p>
+        </div>
+      </sdiv>
+    </main>
+
+    <script>
+      document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
+    <script src="js/sdiv.js" defer type="module"></script>
+    <script src="js/bg-shaders.js" defer></script>
+  <script src="js/sdiv-texture.js" defer></script>
+  <script src="js/effects.js" defer></script>
+  <script src="js/script.js" defer></script>
+    
+    <!-- Background playback dock (fixed overlay, bottom-right) -->
+    <div class="playback-dock" role="group" aria-label="Background controls">
+      <button id="bg-settings" class="settings-toggle" type="button" aria-label="Performance settings" title="Performance settings">⚙</button>
+      <button id="bg-playback" class="playback-toggle" type="button" aria-pressed="false" aria-label="Pause background" title="Pause (Space)">⏸</button>
+    </div>
+  </body>
+</html>
